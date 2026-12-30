@@ -1,3 +1,5 @@
+import { sanitizeArchiveFilename } from './zipBuilder.js';
+
 /**
  * Image Converter - JPEG to PNG
  * Converts JPEG blobs to PNG with maximum quality preservation
@@ -63,11 +65,11 @@ export async function convertJPEGtoPNG(jpegBlob) {
 export function createFileName(metadata, originalName) {
     if (metadata && metadata.formatted && metadata.formatted !== 'Unknown Date') {
         // Use timestamp + original name
-        return `${metadata.formatted} ${originalName}.png`;
+        return sanitizeArchiveFilename(`${metadata.formatted} ${originalName}.png`);
     }
 
     // Fallback to just original name
-    return `${originalName}.png`;
+    return sanitizeArchiveFilename(`${originalName}.png`);
 }
 
 /**

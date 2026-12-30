@@ -1,7 +1,5 @@
 /**
- * Zero-dependency STORE-mode ZIP archive builder.
- * Uses uncompressed STORE (method 0) because PNG images are already compressed,
- * keeping 200-image ZIP creation fast and memory-efficient.
+ * STORE-mode ZIP archive builder.
  */
 
 const CRC32_TABLE = (() => {
@@ -48,15 +46,43 @@ function toDosDateTime(date) {
 }
 
 /**
+ * Normalize and sanitize a filename for flat storage inside a ZIP archive.
+ * @param {string} filename
+ * @returns {string}
+ */
+export function sanitizeArchiveFilename(filename) {
+    if (typeof filename !== 'string') {
+        return 'image.png';
+    }
+
+    const segments = filename
+        .split(/[/\\]+/)
+        .filter((seg) => seg !== '' && seg !== '.' && seg !== '..')
+        .map((seg) =>
+            Array.from(seg, (ch) => (ch.charCodeAt(0) < 32 ? '_' : ch))
+                .join('')
+                .replace(/[<>:"/\\|?*]/g, '_')
+                .trim()
+        )
+        .filter((seg) => seg !== '' && seg !== '.' && seg !== '..');
+
+    if (segments.length === 0) {
+        return 'image.png';
+    }
+
+    return segments.join('_');
+}
+
+/**
  * Ensure every filename in the archive is unique so no entry overwrites another.
  * @param {string} filename
  * @param {Set<string>} usedNames
  * @returns {string}
  */
 export function getUniqueArchiveFilename(filename, usedNames) {
-    const sanitized = (filename || 'image.png').replace(/^[/\\]+/, '');
-    if (!usedNames.has(sanitized)) {
-        usedNames.add(sanitized);
+    const sanitized = sanitizeArchiveFilename(filename);
+    if (!usedNames.has(sanitized.toLowerCase())) {
+        usedNames.add(sanitized.toLowerCase());
         return sanitized;
     }
 
@@ -66,11 +92,11 @@ export function getUniqueArchiveFilename(filename, usedNames) {
 
     let counter = 1;
     let candidate = `${base} (${counter})${ext}`;
-    while (usedNames.has(candidate)) {
+    while (usedNames.has(candidate.toLowerCase())) {
         counter++;
         candidate = `${base} (${counter})${ext}`;
     }
-    usedNames.add(candidate);
+    usedNames.add(candidate.toLowerCase());
     return candidate;
 }
 
@@ -96,13 +122,12 @@ export async function createZipBlob(entries) {
         const size = dataBytes.length;
         const checksum = crc32(dataBytes);
 
-        // Local File Header (30 bytes + filename)
         const localHeader = new ArrayBuffer(30 + nameBytes.length);
         const lv = new DataView(localHeader);
         lv.setUint32(0, 0x04034b50, true);
         lv.setUint16(4, 20, true);
-        lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
-        lv.setUint16(8, 0, true); // STORE (no compression)
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
         lv.setUint16(10, dosTime, true);
         lv.setUint16(12, dosDate, true);
         lv.setUint32(14, checksum, true);
@@ -114,7 +139,6 @@ export async function createZipBlob(entries) {
 
         parts.push(localHeader, entry.blob);
 
-        // Central Directory Header (46 bytes + filename)
         const cdHeader = new ArrayBuffer(46 + nameBytes.length);
         const cv = new DataView(cdHeader);
         cv.setUint32(0, 0x02014b50, true);
@@ -147,7 +171,6 @@ export async function createZipBlob(entries) {
         cdSize += record.byteLength;
     }
 
-    // End of Central Directory Record (22 bytes)
     const eocd = new ArrayBuffer(22);
     const ev = new DataView(eocd);
     ev.setUint32(0, 0x06054b50, true);
