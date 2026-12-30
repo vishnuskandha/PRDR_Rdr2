@@ -1,3 +1,5 @@
+import { sanitizeArchiveFilename } from './zipBuilder.js';
+
 /**
  * Image Converter - JPEG to PNG
  * Converts JPEG blobs to PNG with maximum quality preservation
@@ -27,6 +29,8 @@ export async function convertJPEGtoPNG(jpegBlob) {
                 // Convert canvas to PNG blob with maximum quality
                 canvas.toBlob(
                     (blob) => {
+                        canvas.width = 0;
+                        canvas.height = 0;
                         URL.revokeObjectURL(url);
                         if (blob) {
                             resolve(blob);
@@ -61,11 +65,11 @@ export async function convertJPEGtoPNG(jpegBlob) {
 export function createFileName(metadata, originalName) {
     if (metadata && metadata.formatted && metadata.formatted !== 'Unknown Date') {
         // Use timestamp + original name
-        return `${metadata.formatted} ${originalName}.png`;
+        return sanitizeArchiveFilename(`${metadata.formatted} ${originalName}.png`);
     }
 
     // Fallback to just original name
-    return `${originalName}.png`;
+    return sanitizeArchiveFilename(`${originalName}.png`);
 }
 
 /**
@@ -81,5 +85,5 @@ export function downloadFile(blob, filename) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
 }

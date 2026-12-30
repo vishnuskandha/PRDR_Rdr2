@@ -11,6 +11,7 @@ function App() {
   const {
     convertedImages,
     isConverting,
+    isZipping,
     progress,
     handleFilesSelected,
     handleDownloadAll,
@@ -63,6 +64,7 @@ function App() {
         images={convertedImages}
         onDownloadAll={handleDownloadAll}
         onClear={handleClear}
+        isZipping={isZipping}
       />
     </Layout>
   );

@@ -6,8 +6,9 @@ const ConversionProgress = memo(function ConversionProgress({ total, completed, 
         return null;
     }
 
-    const progress = total > 0 ? (completed / total) * 100 : 0;
-    const successful = completed - failed;
+    const processed = completed + failed;
+    const progress = total > 0 ? (processed / total) * 100 : 0;
+    const successful = completed;
 
     return (
         <div className="conversion-progress">
