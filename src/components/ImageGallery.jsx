@@ -3,7 +3,7 @@ import { AnimatePresence, motion as M } from 'framer-motion';
 import { downloadFile } from '../utils/imageConverter';
 import './ImageGallery.css';
 
-const ImageGallery = memo(function ImageGallery({ images, onDownloadAll, onClear }) {
+const ImageGallery = memo(function ImageGallery({ images, onDownloadAll, onClear, isZipping = false }) {
     const [lightboxImage, setLightboxImage] = useState(null);
 
     const handleDownload = useCallback((image) => {
@@ -42,15 +42,15 @@ const ImageGallery = memo(function ImageGallery({ images, onDownloadAll, onClear
                         <span className="count-badge">{images.length} {images.length === 1 ? 'image' : 'images'}</span>
                     </div>
                     <div className="gallery-actions">
-                        <button onClick={onDownloadAll} className="btn btn-primary">
+                        <button onClick={onDownloadAll} className="btn btn-primary" disabled={isZipping}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                                 <polyline points="7 10 12 15 17 10"></polyline>
                                 <line x1="12" y1="15" x2="12" y2="3"></line>
                             </svg>
-                            Download All
+                            {isZipping ? 'Creating ZIP...' : 'Download All (ZIP)'}
                         </button>
-                        <button onClick={onClear} className="btn btn-secondary">
+                        <button onClick={onClear} className="btn btn-secondary" disabled={isZipping}>
                             Clear All
                         </button>
                     </div>
@@ -65,7 +65,7 @@ const ImageGallery = memo(function ImageGallery({ images, onDownloadAll, onClear
                         visible: {
                             opacity: 1,
                             transition: {
-                                staggerChildren: 0.1
+                                staggerChildren: images.length > 20 ? 0.01 : 0.05
                             }
                         }
                     }}
@@ -73,7 +73,7 @@ const ImageGallery = memo(function ImageGallery({ images, onDownloadAll, onClear
                     <AnimatePresence>
                         {images.map((image, index) => (
                             <M.div
-                                key={index}
+                                key={image.id || index}
                                 className="image-card"
                                 variants={{
                                     hidden: { opacity: 0, y: 20 },

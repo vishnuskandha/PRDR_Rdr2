@@ -27,6 +27,8 @@ export async function convertJPEGtoPNG(jpegBlob) {
                 // Convert canvas to PNG blob with maximum quality
                 canvas.toBlob(
                     (blob) => {
+                        canvas.width = 0;
+                        canvas.height = 0;
                         URL.revokeObjectURL(url);
                         if (blob) {
                             resolve(blob);
@@ -81,5 +83,5 @@ export function downloadFile(blob, filename) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
 }

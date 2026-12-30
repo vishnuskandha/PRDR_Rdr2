@@ -1,10 +1,12 @@
 import { useState, useCallback } from 'react';
 import { parsePRDRFile } from '../utils/prdrParser';
 import { convertJPEGtoPNG, createFileName, downloadFile } from '../utils/imageConverter';
+import { createZipBlob } from '../utils/zipBuilder';
 
 export function usePRDRConversion() {
     const [convertedImages, setConvertedImages] = useState([]);
     const [isConverting, setIsConverting] = useState(false);
+    const [isZipping, setIsZipping] = useState(false);
     const [progress, setProgress] = useState({ total: 0, completed: 0, failed: 0, currentFile: '' });
 
     const handleFilesSelected = useCallback(async (files) => {
@@ -53,11 +55,23 @@ export function usePRDRConversion() {
         setIsConverting(false);
     }, []);
 
-    const handleDownloadAll = useCallback(() => {
-        convertedImages.forEach(img => {
-            downloadFile(img.blob, img.filename);
-        });
-    }, [convertedImages]);
+    const handleDownloadAll = useCallback(async () => {
+        if (convertedImages.length === 0 || isZipping) {
+            return;
+        }
+
+        setIsZipping(true);
+        try {
+            const zipBlob = await createZipBlob(convertedImages);
+            const dateStamp = new Date().toISOString().slice(0, 10);
+            downloadFile(zipBlob, `RDR2-PRDR-Photos-${dateStamp}.zip`);
+        } catch (error) {
+            console.error('Failed to create ZIP archive:', error);
+            alert('Failed to create ZIP archive. Please try again.');
+        } finally {
+            setIsZipping(false);
+        }
+    }, [convertedImages, isZipping]);
 
     const handleClear = useCallback(() => {
         convertedImages.forEach(img => URL.revokeObjectURL(img.previewUrl));
@@ -68,6 +82,7 @@ export function usePRDRConversion() {
     return {
         convertedImages,
         isConverting,
+        isZipping,
         progress,
         handleFilesSelected,
         handleDownloadAll,
